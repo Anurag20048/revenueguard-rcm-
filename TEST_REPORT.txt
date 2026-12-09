@@ -1,0 +1,1 @@
+Original local v3 archive report: 2 backend tests passed (test_views and test_lifecycle). GitHub source has minor changes and must be independently verified by CI. Browser, Docker and production validation remain pending.
