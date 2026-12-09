@@ -1,0 +1,11 @@
+services:
+  rcm:
+    build: .
+    ports: ['127.0.0.1:8000:8000']
+    environment:
+      RCM_ADMIN_PASSWORD: ${RCM_ADMIN_PASSWORD:?set password}
+      RCM_BILLING_PASSWORD: ${RCM_BILLING_PASSWORD:-}
+      RCM_ANALYST_PASSWORD: ${RCM_ANALYST_PASSWORD:-}
+    volumes: ['rcm-data:/data']
+volumes:
+  rcm-data:
