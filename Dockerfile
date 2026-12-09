@@ -6,4 +6,4 @@ COPY . .
 ENV RCM_DB=/data/rcm.db
 RUN mkdir /data && useradd -m appuser && chown appuser /data
 USER appuser
-CMD ["python","-m","uvicorn","enterprise:app","--host","0.0.0.0","--port","8000"]
+CMD ["python","-m","uvicorn","accounts:app","--host","0.0.0.0","--port","8000"]
