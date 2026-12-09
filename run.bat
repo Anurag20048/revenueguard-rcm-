@@ -6,4 +6,4 @@ pip install -r requirements.txt || exit /b 1
 if not defined RCM_ADMIN_PASSWORD set /p RCM_ADMIN_PASSWORD=Set local admin password: 
 if not defined RCM_ADMIN_PASSWORD exit /b 1
 python seed.py || exit /b 1
-python -m uvicorn enterprise:app --host 127.0.0.1 --port 8000
+python -m uvicorn accounts:app --host 127.0.0.1 --port 8000
