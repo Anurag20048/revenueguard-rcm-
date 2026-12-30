@@ -1,5 +1,7 @@
 """Local database accounts and revocable cookie sessions."""
 import hashlib, hmac, os, secrets, time
+from collections import deque
+from threading import Lock
 from fastapi import Request, Depends, HTTPException
 from fastapi.responses import RedirectResponse, FileResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -14,6 +16,7 @@ with db() as c:
     for role in ('admin','billing','analyst'):
         p=os.getenv('RCM_'+role.upper()+'_PASSWORD')
         if p:
+            if len(p)<12: raise RuntimeError('Initial account passwords must be at least 12 characters')
             s=secrets.token_hex(16)
             c.execute('INSERT OR IGNORE INTO accounts VALUES(?,?,?,?,1)',(role,role,s,digest(p,s)))
 def account(request:Request):
@@ -47,6 +50,22 @@ async def session_guard(request:Request,call_next):
                 if path!='/api/logout' and a['role']=='analyst': raise HTTPException(403,'Read-only role')
             except HTTPException as e:return JSONResponse({'detail':e.detail},e.status_code)
     return await call_next(request)
+# Local single-process throttling; deploy behind a shared rate limiter for multiple workers.
+_attempts = {}
+_attempt_lock = Lock()
+def throttle(request):
+    ip = request.client.host if request.client else 'unknown'
+    now = time.monotonic()
+    with _attempt_lock:
+        for key in list(_attempts):
+            if not _attempts[key] or now - _attempts[key][-1] >= 60: del _attempts[key]
+        if len(_attempts) >= 4096 and ip not in _attempts:
+            raise HTTPException(429,'Try again later')
+        bucket = _attempts.setdefault(ip,deque())
+        while bucket and now-bucket[0]>=60: bucket.popleft()
+        if len(bucket)>=8: raise HTTPException(429,'Too many sign-in attempts; retry in one minute')
+        bucket.append(now)
+
 class Login(BaseModel):
     username:str=Field(min_length=1,max_length=80)
     password:str=Field(min_length=1,max_length=256)
@@ -54,6 +73,7 @@ class NewAccount(Login):
     role:Literal['admin','billing','analyst']
 @app.post('/api/login')
 def login(v:Login,request:Request):
+    throttle(request)
     with db() as c:
         r=c.execute('SELECT * FROM accounts WHERE username=? AND active=1',(v.username,)).fetchone()
         candidate=digest(v.password,r['salt'] if r else '00'*16)

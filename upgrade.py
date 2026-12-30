@@ -3,7 +3,7 @@ from fastapi import Depends, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from fastapi.security import HTTPBasicCredentials
-import csv, io, os, secrets
+import csv, io, os, secrets, sqlite3
 def identity(c:HTTPBasicCredentials=Depends(security)):
     for role in ('admin','billing','analyst'):
         pw=os.getenv('RCM_'+role.upper()+'_PASSWORD') or (os.getenv('RCM_PASSWORD') if role=='analyst' else None)
@@ -47,13 +47,13 @@ def patients(u=Depends(identity)):
 def patient(v:Patient,u=Depends(writer)):
     with db() as c:
         try:c.execute('INSERT INTO patients VALUES(?,?,?)',(v.id,v.name,v.payer))
-        except Exception:raise HTTPException(409,'Patient ID already exists')
+        except sqlite3.IntegrityError:raise HTTPException(409,'Patient ID already exists')
         log(c,u,'patient_created');return {'id':v.id}
 @app.post('/api/services')
 def service(v:Service,u=Depends(writer)):
     with db() as c:
         try:c.execute('INSERT INTO services VALUES(?,?)',(v.id,v.amount))
-        except Exception:raise HTTPException(409,'Service ID already exists')
+        except sqlite3.IntegrityError:raise HTTPException(409,'Service ID already exists')
         log(c,u,'service_created');return {'id':v.id}
 @app.get('/api/leakage')
 def leakage(u=Depends(identity)):

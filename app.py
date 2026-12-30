@@ -17,12 +17,14 @@ def auth(c:HTTPBasicCredentials=Depends(security)):
     return c.username
 @contextmanager
 def db():
-    c=sqlite3.connect(DB); c.row_factory=sqlite3.Row
+    c=sqlite3.connect(DB, timeout=10); c.row_factory=sqlite3.Row
+    c.execute('PRAGMA foreign_keys=ON'); c.execute('PRAGMA busy_timeout=10000')
     try:
         with c: yield c
     finally: c.close()
 def init():
     with db() as c:
+        c.execute('PRAGMA journal_mode=WAL')
         c.executescript("""CREATE TABLE IF NOT EXISTS claims(id INTEGER PRIMARY KEY, service_id TEXT UNIQUE NOT NULL, payer TEXT NOT NULL, billed INTEGER NOT NULL CHECK(billed>0), paid INTEGER NOT NULL DEFAULT 0, eligibility INTEGER NOT NULL, authorization INTEGER NOT NULL, coding INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); CREATE TABLE IF NOT EXISTS services(id TEXT PRIMARY KEY, amount INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, action TEXT, claim_id INTEGER, actor TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);""")
 init()
 r=random.Random(42); X=[]; y=[]

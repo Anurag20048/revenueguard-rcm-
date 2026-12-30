@@ -1,9 +1,9 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home --uid 10001 rcm && mkdir /data && chown rcm:rcm /data
 COPY . .
+USER rcm
 ENV RCM_DB=/data/rcm.db
-RUN mkdir /data && useradd -m appuser && chown appuser /data
-USER appuser
-CMD ["python","-m","uvicorn","accounts:app","--host","0.0.0.0","--port","8000"]
+EXPOSE 8000
+CMD ["python","-m","uvicorn","rcm_v2:app","--host","0.0.0.0","--port","8000"]

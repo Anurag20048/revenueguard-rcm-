@@ -1,48 +1,51 @@
-# RevenueGuard AI
+# RevenueGuard | Healthcare Claims & RCM
 
-A healthcare claims demo that uses synthetic records to show how billing teams catch duplicate charges, correct denials and reconcile payments.
+An enterprise-style portfolio sandbox for the healthcare billing workflow, built with FastAPI, SQLite, JavaScript and scikit-learn. **Synthetic data only. All payer responses are simulated.** No real claim transmission, insurance verification, or clinical code validation occurs.
 
-**Tech stack**  FastAPI · SQLite · scikit-learn · JavaScript
+## Run on Windows (Python 3.10)
+1. Extract the ZIP and open its `RevenueGuard_RCM` folder in Command Prompt.
+2. Check `py -3.10 --version`.
+3. Run `run.bat`. It creates the virtual environment, installs requirements, initializes the database and asks for an administrator password (12 characters minimum) on the first run.
+4. Open http://127.0.0.1:8000/. Sign in as `admin` using the password you chose. No hardcoded password.
+5. Optional: in a second Command Prompt in the same folder run `seed.bat`, then refresh. It adds linked synthetic patients, services, draft/submitted/denied/partially paid/paid claims and payment events. Do not run it on a real database.
+6. In User management, create billing and analyst users with unique passwords. Use Sign out to change portal.
 
-## What to try
+For subsequent launches use `run.bat` (or `.venv\Scripts\python.exe -m uvicorn rcm_v2:app --host 127.0.0.1 --port 8000`). Stop with Ctrl+C.
+API docs: http://127.0.0.1:8000/docs. Health: http://127.0.0.1:8000/health.
 
-1. Create a claim and try billing the same service again. The database enforces one claim per service.
-2. Submit a valid claim to the simulated payer. Correct a denied claim and return it to draft for resubmission.
-3. Reconcile payments and review payer totals. Repeating an identical remittance leaves the payment unchanged.
+## Demonstrate the complete local workflow
+- Administrator creates a billing specialist and read-only analyst.
+- Billing creates a synthetic patient with a mock payer.
+- Create a service linked to that patient: choose a service ID, enter revenue in **integer US cents**, use a fictional code (e.g. DEMO1), and enter a past or current service date.
+- Create a claim using that service ID and three local validation flags. The service determines amount and payer. A database constraint prevents duplicates.
+- Inspect denial risk and explanation, then submit a validated draft.
+- Simulate payer denial with a reason, correct the flags, resubmit, and simulate acceptance.
+- Reconcile payments using unique references. Duplicate identical remittances are idempotent, and excessive payments are rejected.
+- View payer events, aging, revenue leakage, overview and analytics; export CSV. Admin can view audit events.
+- Analyst can inspect reports but cannot perform billing writes.
 
-## How it works
-
-The [claims API](app.py) stores financial amounts in integer US cents. [Billing operations](upgrade.py) handle corrections and remittances. [Accounts](accounts.py) separate administrator, billing and read-only analyst access.
-
-The [export pipeline](pipeline.py) writes raw claims to `exports/bronze.json`, valid rows to `exports/silver.csv` and payer totals to `exports/gold.csv`.
-
-## Run locally
-
-Install Python 3.10 with the Windows Python launcher. The batch file requests this version explicitly. Use Git and Windows Command Prompt.
-
-```cmd
-git clone https://github.com/Anurag20048/revenueguard-rcm-.git
-cd revenueguard-rcm-
-run.bat
-```
-
-Set an administrator password when prompted. Open [the sign-in page](http://127.0.0.1:8000/) as `admin`. Explore the [API documentation](http://127.0.0.1:8000/docs) or [health endpoint](http://127.0.0.1:8000/health).
-
-For optional demo accounts, set `RCM_BILLING_PASSWORD` and `RCM_ANALYST_PASSWORD` before running the launcher. The usernames are `billing` and `analyst`. Existing accounts retain their passwords.
-
-## Verification
-
-After initialization, use a second terminal at the repository root to run the tests and generate the exports.
-
+## Tests and tools (second terminal)
 ```cmd
 .venv\Scripts\python.exe -m unittest discover -s tests -v
+.venv\Scripts\python.exe evaluate_model.py
 .venv\Scripts\python.exe pipeline.py
+.venv\Scripts\python.exe backup.py
 ```
+The tests use temporary databases, not your local project DB. The model report is in docs/synthetic_model_evaluation.json. Exports use bronze JSON, silver CSV and gold payer totals. The SQLite backup uses the database backup API and runs an integrity check. Keep backups private.
 
-## Scope and limitations
+## Architecture
+```
+Browser -> rcm_v2 (FastAPI release)
+        -> account/session roles + validation
+        -> patient -> service -> claim -> mock payer events
+        -> denial/correction -> simulated acceptance -> remittance ledger
+        -> SQLite WAL + constraints + indices
+        -> analytics / risk model / exports
+```
+Original app.py, upgrade.py, enterprise.py and accounts.py are retained as underlying modules. **Launch rcm_v2:app only.** It replaces revised endpoints and applies schema upgrades. Legacy entry points exist for compatibility tests, not deployment. Review docs/AUDIT.md before migrating. This repository includes the upgraded local portfolio release.
 
-Payer responses are simulated. Denial risk scores illustrate a machine learning workflow on synthetic data. Use synthetic records for local testing.
+## Docker (optional, not tested in this environment)
+Build `docker build -t revenueguard .`. For local demo use a private persistent volume and set an initial admin password through a secure environment mechanism, then publish only to localhost. The Dockerfile is provided as a starting point, not an audited deployment.
 
-## Author
-
-[Anurag Pareek](https://github.com/Anurag20048)
+## Scope
+No X12 837/835/270/271 documents, clearinghouse connections, live insurance verification, licensed CPT/HCPCS/ICD code sets, PostgreSQL adapter, clinical data, or compliance certification. The model's reported evaluation measures synthetic generation only. No live hospital use without further compliance, security, integration and operational validation.

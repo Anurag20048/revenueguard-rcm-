@@ -1,4 +1,9 @@
+.git
 .venv
-*.db
+venv
 __pycache__
+*.db
+*.db-*
 .env
+exports
+backups

@@ -1,0 +1,23 @@
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_views (test_enterprise.Enterprise.test_views) ... ok
+test_lifecycle (test_rcm.RCM.test_lifecycle) ... ok
+test_isolated_release (test_release.ReleaseTest.test_isolated_release) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 4.413s
+
+OK
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_01_auth_and_permissions (__main__.Scenarios.test_01_auth_and_permissions) ... ok
+test_02_linked_lifecycle (__main__.Scenarios.test_02_linked_lifecycle) ... ok
+test_03_account_revocation (__main__.Scenarios.test_03_account_revocation) ... ok
+test_04_login_throttle (__main__.Scenarios.test_04_login_throttle) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.335s
+
+OK
+
+Additional smoke checks passed: seed run twice; 90 claims and 10 unbilled services without duplication; overview and admin portal returned successfully; 90 valid claim exports and 0 invalid; SQLite snapshot integrity check passed; both HTML embedded JS scripts passed node --check.
